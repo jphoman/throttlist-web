@@ -350,12 +350,15 @@ export async function createPost(post: {
 // ─── Like queries ─────────────────────────────────────────────────────────────
 
 export async function toggleLike(userId: string, postId: string, currentlyLiked: boolean) {
+  // posts.like_count is maintained by the trg_like_insert / trg_like_delete
+  // triggers (see beta-hardening.sql). Never write like_count from the client.
   if (currentlyLiked) {
-    await supabase.from('likes').delete().eq('user_id', userId).eq('post_id', postId)
-    await supabase.from('posts').update({ like_count: supabase.rpc('decrement', { x: 1 }) }).eq('id', postId)
+    const { error } = await supabase.from('likes').delete().eq('user_id', userId).eq('post_id', postId)
+    if (error) throw error
   } else {
-    await supabase.from('likes').insert({ user_id: userId, post_id: postId })
-    await supabase.from('posts').update({ like_count: supabase.rpc('increment', { x: 1 }) }).eq('id', postId)
+    const { error } = await supabase.from('likes').insert({ user_id: userId, post_id: postId })
+    // Ignore duplicate-key (already liked) so a double-tap is a no-op, not a throw.
+    if (error && error.code !== '23505') throw error
   }
 }
 
@@ -454,9 +457,11 @@ export async function isFollowing(followerId: string, followingId: string): Prom
 
 export async function toggleFollow(followerId: string, followingId: string, currentlyFollowing: boolean) {
   if (currentlyFollowing) {
-    await supabase.from('follows').delete().eq('follower_id', followerId).eq('following_id', followingId)
+    const { error } = await supabase.from('follows').delete().eq('follower_id', followerId).eq('following_id', followingId)
+    if (error) throw error
   } else {
-    await supabase.from('follows').insert({ follower_id: followerId, following_id: followingId })
+    const { error } = await supabase.from('follows').insert({ follower_id: followerId, following_id: followingId })
+    if (error && error.code !== '23505') throw error
   }
 }
 
@@ -522,10 +527,11 @@ export async function fetchBuildsByIds(ids: string[]): Promise<Build[]> {
 }
 
 export async function updateTopBuildIds(userId: string, ids: string[]): Promise<void> {
-  await supabase
+  const { error } = await supabase
     .from('profiles')
     .update({ top_build_ids: ids })
     .eq('id', userId)
+  if (error) throw error
 }
 
 export async function fetchAllProfiles(limit = 10, excludeUserId?: string): Promise<User[]> {
@@ -639,16 +645,19 @@ export async function addBuildComment(userId: string, buildId: string, body: str
 }
 
 export async function deleteComment(commentId: string, postId?: string): Promise<void> {
-  await supabase.from('comments').delete().eq('id', commentId)
   // comment_count is decremented by trg_comment_delete trigger — no manual update needed
+  const { error } = await supabase.from('comments').delete().eq('id', commentId)
+  if (error) throw error
 }
 
 /** Toggle a like on a comment. Returns the new liked state. */
 export async function toggleCommentLike(userId: string, commentId: string, currentlyLiked: boolean): Promise<void> {
   if (currentlyLiked) {
-    await supabase.from('comment_likes').delete().eq('user_id', userId).eq('comment_id', commentId)
+    const { error } = await supabase.from('comment_likes').delete().eq('user_id', userId).eq('comment_id', commentId)
+    if (error) throw error
   } else {
-    await supabase.from('comment_likes').insert({ user_id: userId, comment_id: commentId })
+    const { error } = await supabase.from('comment_likes').insert({ user_id: userId, comment_id: commentId })
+    if (error && error.code !== '23505') throw error
   }
 }
 
@@ -687,7 +696,11 @@ export async function updatePost(postId: string, updates: {
 }
 
 export async function deletePost(postId: string): Promise<void> {
-  await supabase.from('posts').delete().eq('id', postId)
+  const { data, error } = await supabase.from('posts').delete().eq('id', postId).select('id')
+  if (error) throw error
+  if (!data || data.length === 0) {
+    throw new Error('Delete failed: post not found or permission denied.')
+  }
 }
 
 // ─── Notifications ────────────────────────────────────────────────────────────
@@ -831,7 +844,7 @@ export async function fetchNotificationPrefs(userId: string): Promise<Notificati
 }
 
 export async function updateNotificationPrefs(userId: string, prefs: NotificationPrefs): Promise<void> {
-  await supabase
+  const { error } = await supabase
     .from('profiles')
     .update({
       notify_likes: prefs.notifyLikes,
@@ -839,15 +852,28 @@ export async function updateNotificationPrefs(userId: string, prefs: Notificatio
       notify_follows: prefs.notifyFollows,
     })
     .eq('id', userId)
+  if (error) throw error
 }
 
 // ─── Search ───────────────────────────────────────────────────────────────────
 
+/**
+ * Strip characters that have meaning inside a PostgREST `.or()` filter string
+ * (commas and parens delimit predicates; `.` separates operators) plus the
+ * ILIKE wildcards `%` and `_`. Prevents both filter-grammar breakage on names
+ * like "Smith, Jr." and injection of extra OR predicates.
+ */
+function sanitizeSearchTerm(raw: string): string {
+  return raw.replace(/[,().%_*\\]/g, ' ').trim().slice(0, 60)
+}
+
 export async function searchProfiles(query: string, excludeUserId?: string): Promise<User[]> {
+  const term = sanitizeSearchTerm(query)
+  if (!term) return []
   let q = supabase
     .from('profiles')
     .select('*')
-    .or(`username.ilike.%${query}%,display_name.ilike.%${query}%`)
+    .or(`username.ilike.%${term}%,display_name.ilike.%${term}%`)
     .limit(20)
   if (excludeUserId) q = q.neq('id', excludeUserId)
   const { data, error } = await q
@@ -878,49 +904,21 @@ export type DirectMessage = {
 }
 
 export async function fetchConversations(userId: string): Promise<DMConversation[]> {
-  const { data, error } = await supabase
-    .from('messages')
-    .select('*')
-    .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
-    .order('created_at', { ascending: false })
-  if (error || !data || data.length === 0) return []
-
-  // Collect unique partner IDs
-  const otherIds = new Set<string>()
-  data.forEach(m => {
-    otherIds.add(m.sender_id === userId ? m.recipient_id : m.sender_id)
-  })
-
-  // Batch-fetch profiles
-  const { data: profiles } = await supabase
-    .from('profiles')
-    .select('id, username, display_name, avatar_url')
-    .in('id', Array.from(otherIds))
-  const profileMap = new Map((profiles ?? []).map((p: any) => [p.id, p]))
-
-  // One entry per partner (first message = most recent due to desc order)
-  const byPartner = new Map<string, DMConversation>()
-  for (const msg of data) {
-    const isFromMe = msg.sender_id === userId
-    const otherId = isFromMe ? msg.recipient_id : msg.sender_id
-    if (byPartner.has(otherId)) continue
-    const profile = profileMap.get(otherId)
-    if (!profile) continue
-    const unreadCount = data.filter(
-      m => m.sender_id === otherId && m.recipient_id === userId && !m.is_read
-    ).length
-    byPartner.set(otherId, {
-      otherUserId: otherId,
-      otherUsername: profile.username,
-      otherDisplayName: profile.display_name,
-      otherAvatarUrl: profile.avatar_url ?? '',
-      lastMessage: msg.body,
-      lastMessageAt: msg.created_at,
-      unreadCount,
-      isFromMe,
-    })
-  }
-  return Array.from(byPartner.values())
+  // Server-side: one row per partner with a grouped unread count, blocked
+  // partners excluded (see get_conversations in beta-hardening.sql). Replaces
+  // the old full-history download + O(n^2) client-side unread loop.
+  const { data, error } = await supabase.rpc('get_conversations', { me: userId })
+  if (error || !data) return []
+  return (data as any[]).map(row => ({
+    otherUserId: row.other_user_id,
+    otherUsername: row.username,
+    otherDisplayName: row.display_name,
+    otherAvatarUrl: row.avatar_url ?? '',
+    lastMessage: row.last_message,
+    lastMessageAt: row.last_message_at,
+    unreadCount: Number(row.unread_count) || 0,
+    isFromMe: !!row.is_from_me,
+  }))
 }
 
 /** Total unread DM count across all conversations — used for the tab-bar badge. */
@@ -934,16 +932,19 @@ export async function fetchTotalUnreadMessageCount(userId: string): Promise<numb
   return count ?? 0
 }
 
-export async function fetchDirectMessages(userId: string, otherUserId: string): Promise<DirectMessage[]> {
+export async function fetchDirectMessages(userId: string, otherUserId: string, limit = 100): Promise<DirectMessage[]> {
+  // Fetch the most recent `limit` messages (desc), then present oldest-first.
+  // Caps an otherwise-unbounded query on long threads.
   const { data, error } = await supabase
     .from('messages')
     .select('*')
     .or(
       `and(sender_id.eq.${userId},recipient_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},recipient_id.eq.${userId})`
     )
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: false })
+    .limit(limit)
   if (error || !data) return []
-  return data.map(row => ({
+  return data.reverse().map(row => ({
     id: row.id,
     senderId: row.sender_id,
     recipientId: row.recipient_id,
@@ -1136,4 +1137,54 @@ export async function fetchCreatorFollowersWithBuilds(creatorId: string): Promis
       .filter(Boolean),
     followsFuture: futureFollowerIds.has(p.id),
   }))
+}
+
+// ─── Reporting (App Store Guideline 1.2) ───────────────────────────────────────
+
+export type ReportTargetType = 'post' | 'comment' | 'profile' | 'message' | 'build'
+
+/** File a content/user report. Backed by the `reports` table; triage in dashboard. */
+export async function reportContent(
+  reporterId: string,
+  targetType: ReportTargetType,
+  targetId: string,
+  reason?: string,
+): Promise<void> {
+  const { error } = await supabase.from('reports').insert({
+    reporter_id: reporterId,
+    target_type: targetType,
+    target_id: targetId,
+    reason: reason ?? null,
+  })
+  if (error) throw error
+}
+
+// ─── Blocking (App Store Guideline 1.2) ────────────────────────────────────────
+
+/** IDs of users the given user has blocked — used to filter feed/comments/DMs. */
+export async function fetchBlockedIds(userId: string): Promise<Set<string>> {
+  const { data } = await supabase.from('blocks').select('blocked_id').eq('blocker_id', userId)
+  return new Set((data ?? []).map((r: any) => r.blocked_id))
+}
+
+export async function blockUser(blockerId: string, blockedId: string): Promise<void> {
+  const { error } = await supabase.from('blocks').insert({ blocker_id: blockerId, blocked_id: blockedId })
+  if (error && error.code !== '23505') throw error
+}
+
+export async function unblockUser(blockerId: string, blockedId: string): Promise<void> {
+  const { error } = await supabase.from('blocks').delete().eq('blocker_id', blockerId).eq('blocked_id', blockedId)
+  if (error) throw error
+}
+
+// ─── Account deletion (App Store Guideline 5.1.1(v)) ───────────────────────────
+
+/**
+ * Permanently delete the signed-in user's account via the `delete-account`
+ * Edge Function (which uses the service role to remove the auth user; DB
+ * cascades handle profile/posts/etc.). The caller should sign out afterward.
+ */
+export async function deleteAccount(): Promise<void> {
+  const { error } = await supabase.functions.invoke('delete-account')
+  if (error) throw error
 }

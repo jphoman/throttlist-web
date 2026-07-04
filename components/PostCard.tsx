@@ -196,7 +196,7 @@ export default function PostCard({
                 fill={liked ? colors.accent : 'none'}
               />
               <Text style={[styles.overlayActionCount, liked && { color: colors.accent }]}>
-                {formatFollowers(post.likeCount + (liked ? 1 : 0))}
+                {formatFollowers(post.likeCount + (liked ? 1 : 0) - (initialLiked ? 1 : 0))}
               </Text>
             </Pressable>
             <Pressable style={styles.overlayActionBtn} onPress={openComments}>
@@ -232,7 +232,7 @@ export default function PostCard({
                           trackTagClick(
                             post.id,
                             post.buildId || null,
-                            userId || null,
+                            authUser?.id ?? null,
                             product.trackingUrl,
                           )
                           WebBrowser.openBrowserAsync(product.trackingUrl)
