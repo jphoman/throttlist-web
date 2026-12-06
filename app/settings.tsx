@@ -12,6 +12,7 @@ import {
   Switch,
   KeyboardAvoidingView,
   ActivityIndicator,
+  Share,
 } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
@@ -28,7 +29,8 @@ import {
   Link,
   ProBadge,
 } from '@/components/Icons'
-import { fetchProfile, fetchUserBuilds, updateProfile } from '@/lib/supabaseQueries'
+import { fetchProfile, fetchUserBuilds, updateProfile, exportMyData, deleteMyContent, deleteAccount } from '@/lib/supabaseQueries'
+import Constants from 'expo-constants'
 import { supabase } from '@/lib/supabase'
 import { uploadImage } from '@/lib/imageUpload'
 import { colors } from '@/constants/throttlist'
@@ -296,30 +298,57 @@ export default function SettingsScreen() {
     router.replace('/login')
   }
 
-  function handleDeleteContent() {
-    Alert.alert(
-      'Delete all content',
-      'This will permanently delete all your posts, comments, and build data. This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete everything',
-          style: 'destructive',
-          onPress: () => Alert.alert('Content deleted', 'All content has been removed.'),
-        },
-      ]
+  async function confirmDestructive(title: string, message: string, action: string): Promise<boolean> {
+    if (Platform.OS === 'web') return window.confirm(`${title}\n\n${message}`)
+    return new Promise<boolean>(resolve =>
+      Alert.alert(title, message, [
+        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+        { text: action, style: 'destructive', onPress: () => resolve(true) },
+      ]),
     )
   }
 
-  function handleExport() {
-    Alert.alert(
-      'Export your data',
-      "We'll prepare a ZIP of all your posts, comments, and build data and email it to you within 24 hours.",
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Request export', onPress: () => Alert.alert('Export requested', 'Check your email within 24 hours.') },
-      ]
+  async function handleDeleteContent() {
+    if (!userId) return
+    const ok = await confirmDestructive(
+      'Delete all content',
+      'This permanently deletes all your posts, builds and comments. Your account stays. This cannot be undone.',
+      'Delete everything',
     )
+    if (!ok) return
+    try {
+      await deleteMyContent(userId)
+      queryClient.invalidateQueries()
+      Alert.alert('Content deleted', 'Your posts, builds and comments have been removed.')
+    } catch (e: any) {
+      Alert.alert('Delete failed', e?.message ?? 'Check your connection and try again.')
+    }
+  }
+
+  async function handleExport() {
+    if (!userId) return
+    try {
+      const json = await exportMyData(userId)
+      await Share.share({ title: 'Throttlist data export', message: json })
+    } catch (e: any) {
+      Alert.alert('Export failed', e?.message ?? 'Check your connection and try again.')
+    }
+  }
+
+  async function handleDeleteAccount() {
+    const ok = await confirmDestructive(
+      'Delete account',
+      'This permanently deletes your account, profile, builds, posts, comments, messages and photos. This cannot be undone.',
+      'Delete account',
+    )
+    if (!ok) return
+    try {
+      await deleteAccount()
+      await signOut()
+      router.replace('/login')
+    } catch (e: any) {
+      Alert.alert('Account not deleted', e?.message ?? 'Check your connection and try again, or contact support.')
+    }
   }
 
   // ─── Reorder Profile Screen ──────────────────────────────────────────────────
@@ -647,6 +676,13 @@ export default function SettingsScreen() {
               <Text style={[styles.rowText, { color: colors.accent }]}>Delete All Content</Text>
             </View>
           </Pressable>
+          <View style={styles.separator} />
+          <Pressable style={styles.row} onPress={handleDeleteAccount}>
+            <View style={styles.rowLeft}>
+              <Trash size={16} color={colors.accent} />
+              <Text style={[styles.rowText, { color: colors.accent }]}>Delete Account</Text>
+            </View>
+          </Pressable>
         </View>
 
         <Text style={styles.sectionLabel}>Help</Text>
@@ -672,7 +708,7 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
 
-        <Text style={styles.versionText}>Throttlist v0.1.0 · Beta</Text>
+        <Text style={styles.versionText}>Throttlist v{Constants.expoConfig?.version ?? ''}</Text>
         <View style={{ height: 48 }} />
       </ScrollView>
     </View>

@@ -12,7 +12,7 @@ import {
   Platform,
 } from 'react-native'
 import Svg, { Path as SvgPath } from 'react-native-svg'
-import { Heart, MessageCircle, Share2, ExternalLink, X, ProBadge } from '@/components/Icons'
+import { Heart, MessageCircle, Share2, ExternalLink, X, ProBadge, MoreHorizontal } from '@/components/Icons'
 import { colors, timeAgo, formatFollowers } from '@/constants/throttlist'
 import { router } from 'expo-router'
 import InitialsAvatar from '@/components/InitialsAvatar'
@@ -21,6 +21,7 @@ import { toggleLike } from '@/lib/supabaseQueries'
 import { openAffiliateLink } from '@/lib/affiliateUtils'
 import { AffiliateDisclosure } from '@/components/AffiliateDisclosure'
 import { useAuth } from '@/lib/auth'
+import { useBlockedIds, useModerationMenu } from '@/lib/moderation'
 import type { Post, Part, LinkedProduct } from '@/types'
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window')
@@ -53,6 +54,8 @@ export default function PostCard({
   onFollowBuild,
 }: PostCardProps) {
   const { user: authUser } = useAuth()
+  const blockedIds = useBlockedIds()
+  const openModeration = useModerationMenu()
   const [liked, setLiked] = useState(initialLiked)
   // Show Follow button when the viewer doesn't follow this build and it's not their own post
   const showFollowBtn = (
@@ -100,10 +103,21 @@ export default function PostCard({
     } catch { /* user cancelled */ }
   }
 
+  function openMenu() {
+    openModeration({
+      targetType: 'post',
+      targetId: post.id,
+      targetUserId: post.userId,
+      targetUsername: post.username,
+    })
+  }
+
   function openComments() {
     setCommentSheetOpen(true)
     onComment?.()
   }
+
+  if (blockedIds.has(post.userId)) return null
 
   return (
     <View style={styles.card}>
@@ -207,6 +221,9 @@ export default function PostCard({
             <Pressable style={styles.overlayActionBtn} onPress={handleShare}>
               <Share2 size={22} color="#FFFFFF" />
             </Pressable>
+            <Pressable style={styles.overlayActionBtn} onPress={openMenu} accessibilityLabel="More options" hitSlop={8}>
+              <MoreHorizontal size={22} color="#FFFFFF" />
+            </Pressable>
           </View>
 
           <Text style={styles.overlayTimestamp} pointerEvents="none">
@@ -292,6 +309,9 @@ export default function PostCard({
           ) : (
             <Text style={styles.timestamp}>{timeAgo(post.createdAt)}</Text>
           )}
+          <Pressable onPress={openMenu} accessibilityLabel="More options" hitSlop={10} style={{ marginLeft: 8 }}>
+            <MoreHorizontal size={18} color={colors.textSecondary} />
+          </Pressable>
         </View>
       )}
 

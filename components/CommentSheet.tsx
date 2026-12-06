@@ -19,6 +19,7 @@ import {
   toggleCommentLike, fetchLikedCommentIds, fetchProfile,
 } from '@/lib/supabaseQueries'
 import { useAuth } from '@/lib/auth'
+import { useBlockedIds, useModerationMenu } from '@/lib/moderation'
 import { colors, timeAgo } from '@/constants/throttlist'
 import { router } from 'expo-router'
 import InitialsAvatar from '@/components/InitialsAvatar'
@@ -129,6 +130,8 @@ const DEFAULT_SHEET_HEIGHT = SCREEN_HEIGHT * 0.70
 
 export default function CommentSheet({ visible, postId, onClose }: CommentSheetProps) {
   const { user: authUser } = useAuth()
+  const blockedIds = useBlockedIds()
+  const openModeration = useModerationMenu()
 
   const { data: myProfile } = useQuery({
     queryKey: ['profile', authUser?.id],
@@ -202,9 +205,9 @@ export default function CommentSheet({ visible, postId, onClose }: CommentSheetP
 
   type ListItem = { comment: Comment; isReply: boolean }
   const listItems: ListItem[] = []
-  topLevel.forEach(parent => {
+  topLevel.filter(c => !blockedIds.has(c.authorUserId)).forEach(parent => {
     listItems.push({ comment: parent, isReply: false })
-    ;(repliesById[parent.id] ?? []).forEach(reply => {
+    ;(repliesById[parent.id] ?? []).filter(c => !blockedIds.has(c.authorUserId)).forEach(reply => {
       listItems.push({ comment: reply, isReply: true })
     })
   })
@@ -308,8 +311,14 @@ export default function CommentSheet({ visible, postId, onClose }: CommentSheetP
     }
   }
 
-  function handleReport(_id: string) {
-    // TODO: report flow
+  function handleReport(id: string) {
+    const c = allComments.find(x => x.id === id)
+    openModeration({
+      targetType: 'comment',
+      targetId: id,
+      targetUserId: c?.authorUserId,
+      targetUsername: (c as any)?.username,
+    })
   }
 
   const isKeyboardOpen = keyboardHeight > 0

@@ -12,7 +12,7 @@ import {
 } from 'react-native'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Instagram, Youtube, Link, ProBadge } from '@/components/Icons'
+import { ArrowLeft, Instagram, Youtube, Link, ProBadge, MoreHorizontal } from '@/components/Icons'
 import {
   fetchProfileByUsername,
   fetchUserBuilds,
@@ -25,6 +25,8 @@ import {
   toggleFollow,
 } from '@/lib/supabaseQueries'
 import { useAuth } from '@/lib/auth'
+import { useBlockedIds, useModerationMenu } from '@/lib/moderation'
+import { unblockUser } from '@/lib/supabaseQueries'
 import { colors, formatFollowers } from '@/constants/throttlist'
 import BuildCard from '@/components/BuildCard'
 import FollowUserModal from '@/components/FollowUserModal'
@@ -34,6 +36,8 @@ export default function UserProfileScreen() {
   const { user: authUser } = useAuth()
   const userId = authUser?.id ?? ''
   const queryClient = useQueryClient()
+  const blockedIds = useBlockedIds()
+  const openModeration = useModerationMenu()
 
   const [modalOpen, setModalOpen] = useState(false)
   const [userFollowing, setUserFollowing] = useState(false)
@@ -160,6 +164,7 @@ export default function UserProfileScreen() {
   }
 
   const isOwner = user.id === userId
+  const isBlocked = blockedIds.has(user.id)
   const isPro   = user.proTier === '1' || user.proTier === 1
 
   return (
@@ -170,8 +175,39 @@ export default function UserProfileScreen() {
           <ArrowLeft size={20} color={colors.textSecondary} />
         </Pressable>
         <Text style={styles.navTitle}>@{user.username}</Text>
-        <View style={styles.navSpacer} />
+        {isOwner ? (
+          <View style={styles.navSpacer} />
+        ) : (
+          <Pressable
+            style={styles.backBtn}
+            accessibilityLabel="More options"
+            hitSlop={8}
+            onPress={() => openModeration({
+              targetType: 'profile',
+              targetId: user.id,
+              targetUserId: user.id,
+              targetUsername: user.username,
+              onBlocked: () => router.back(),
+            })}
+          >
+            <MoreHorizontal size={20} color={colors.textSecondary} />
+          </Pressable>
+        )}
       </View>
+
+      {isBlocked && (
+        <View style={styles.blockedBanner}>
+          <Text style={styles.blockedText}>You blocked @{user.username}. Their posts and messages are hidden.</Text>
+          <Pressable
+            onPress={async () => {
+              await unblockUser(userId, user.id)
+              queryClient.invalidateQueries({ queryKey: ['blockedIds'] })
+            }}
+          >
+            <Text style={styles.unblockText}>Unblock</Text>
+          </Pressable>
+        </View>
+      )}
 
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* ── Profile header ── */}
@@ -386,6 +422,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   backBtn: { padding: 4 },
+  blockedBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
+  blockedText: { flex: 1, fontSize: 13, color: colors.textSecondary },
+  unblockText: { fontSize: 13, fontWeight: '600', color: colors.accent },
   navTitle: { flex: 1, color: colors.textPrimary, fontSize: 16, fontWeight: '700' },
   navSpacer: { width: 28 },
   skeletonHeader: { height: 160, backgroundColor: colors.surface1, margin: 16, borderRadius: 8 },

@@ -260,3 +260,18 @@ SET search_path = public, pg_temp AS $$
 $$;
 
 GRANT EXECUTE ON FUNCTION public.get_my_affiliate_summary() TO authenticated;
+
+
+-- ─── Account deletion must not be blocked by payout history ──────────────────
+-- Keep the payout row (tax/accounting record) but detach it from the deleted
+-- profile. Also fix build_follows, which had NO ACTION on the follower FK.
+ALTER TABLE public.creator_payouts ALTER COLUMN creator_id DROP NOT NULL;
+ALTER TABLE public.creator_payouts DROP CONSTRAINT IF EXISTS creator_payouts_creator_id_fkey;
+ALTER TABLE public.creator_payouts
+  ADD CONSTRAINT creator_payouts_creator_id_fkey
+  FOREIGN KEY (creator_id) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+ALTER TABLE public.build_follows DROP CONSTRAINT IF EXISTS build_follows_follower_id_fkey;
+ALTER TABLE public.build_follows
+  ADD CONSTRAINT build_follows_follower_id_fkey
+  FOREIGN KEY (follower_id) REFERENCES auth.users(id) ON DELETE CASCADE;

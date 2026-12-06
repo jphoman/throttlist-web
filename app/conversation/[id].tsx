@@ -12,10 +12,11 @@ import {
 } from 'react-native'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ArrowLeft, Send as SendIcon } from '@/components/Icons'
+import { ArrowLeft, Send as SendIcon, MoreHorizontal } from '@/components/Icons'
 import { colors } from '@/constants/throttlist'
 import InitialsAvatar from '@/components/InitialsAvatar'
 import { useAuth } from '@/lib/auth'
+import { useBlockedIds, useModerationMenu } from '@/lib/moderation'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   fetchProfile,
@@ -42,6 +43,8 @@ function formatTime(iso: string): string {
 export default function ConversationScreen() {
   const { id: otherUserId } = useLocalSearchParams<{ id: string }>()
   const { user: authUser } = useAuth()
+  const blockedIds = useBlockedIds()
+  const openModeration = useModerationMenu()
   const myId = authUser?.id ?? ''
   const insets = useSafeAreaInsets()
   const queryClient = useQueryClient()
@@ -202,7 +205,20 @@ export default function ConversationScreen() {
             <Text style={styles.headerHandle}>@{otherUser.username}</Text>
           </View>
         </Pressable>
-        <View style={styles.headerSpacer} />
+        <Pressable
+          style={styles.backBtn}
+          accessibilityLabel="More options"
+          hitSlop={8}
+          onPress={() => openModeration({
+            targetType: 'profile',
+            targetId: otherUser.id,
+            targetUserId: otherUser.id,
+            targetUsername: otherUser.username,
+            onBlocked: () => router.back(),
+          })}
+        >
+          <MoreHorizontal size={20} color={colors.textSecondary} />
+        </Pressable>
       </View>
 
       {/* Messages */}
@@ -272,6 +288,11 @@ export default function ConversationScreen() {
       />
 
       {/* Compose bar */}
+      {blockedIds.has(otherUser.id) ? (
+        <View style={[styles.compose, { paddingBottom: 10 + insets.bottom }]}>
+          <Text style={styles.headerHandle}>You blocked @{otherUser.username}. Unblock them from their profile to message.</Text>
+        </View>
+      ) : (
       <View style={[styles.compose, { paddingBottom: 10 + insets.bottom }]}>
         <TextInput
           style={[styles.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as any)]}
@@ -295,6 +316,7 @@ export default function ConversationScreen() {
           }
         </Pressable>
       </View>
+      )}
     </KeyboardAvoidingView>
   )
 }

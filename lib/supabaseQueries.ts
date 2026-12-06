@@ -1173,3 +1173,34 @@ export async function deleteAccount(): Promise<void> {
   const { error } = await supabase.functions.invoke('delete-account')
   if (error) throw error
 }
+
+// ─── Data export / content deletion (privacy rights) ───────────────────────────
+
+/** Everything the user has created, as one JSON document. */
+export async function exportMyData(userId: string): Promise<string> {
+  const [profile, builds, posts, comments, messages] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
+    supabase.from('builds').select('*').eq('user_id', userId),
+    supabase.from('posts').select('*').eq('user_id', userId),
+    supabase.from('comments').select('*').eq('user_id', userId),
+    supabase.from('messages').select('*').or(`sender_id.eq.${userId},recipient_id.eq.${userId}`),
+  ])
+  const firstError = [profile, builds, posts, comments, messages].find(r => r.error)?.error
+  if (firstError) throw firstError
+  return JSON.stringify({
+    exported_at: new Date().toISOString(),
+    profile: profile.data,
+    builds: builds.data,
+    posts: posts.data,
+    comments: comments.data,
+    messages: messages.data,
+  }, null, 2)
+}
+
+/** Delete the user's posts, builds and comments; the account itself stays. */
+export async function deleteMyContent(userId: string): Promise<void> {
+  for (const table of ['comments', 'posts', 'builds'] as const) {
+    const { error } = await (supabase.from(table) as any).delete().eq('user_id', userId)
+    if (error) throw error
+  }
+}

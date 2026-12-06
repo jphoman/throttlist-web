@@ -17,6 +17,7 @@ import { ArrowLeft, CheckCircle, ChevronRight, Send } from '@/components/Icons'
 import { colors } from '@/constants/throttlist'
 import { ThrottlistLogo } from '@/components/ThrottlistLogo'
 import { supabase } from '@/lib/supabase'
+import { UPDATED, TERMS_SECTIONS } from '@/constants/legal'
 
 type Step = 'account' | 'terms' | 'confirm'
 
@@ -44,38 +45,8 @@ const CATEGORY_PLACEHOLDERS: ShowcaseItem[] = [
   { id: 'p10', coverPhotoUrl: null, label: 'Naked Bike' },
 ]
 
-const TC_TEXT = `THROTTLIST TERMS & CONDITIONS
-
-Last updated: January 1, 2025
-
-1. ACCEPTANCE OF TERMS
-By creating an account on Throttlist you agree to be bound by these Terms and Conditions. If you do not agree, do not use the platform.
-
-2. USER ACCOUNTS
-You are responsible for maintaining the confidentiality of your account credentials. You must be at least 18 years old to create an account. You agree to provide accurate information and keep it up to date.
-
-3. CONTENT OWNERSHIP
-You retain ownership of all content you post. By posting content you grant Throttlist a non-exclusive, royalty-free, worldwide license to display and distribute your content on the platform.
-
-4. AFFILIATE LINKS
-Part links may include Throttlist affiliate codes. Pro subscribers earn a share of commissions generated through their part links, subject to the Pro payout terms.
-
-5. PROHIBITED CONDUCT
-You agree not to post illegal content, spam, or content that violates third-party intellectual property rights. Throttlist reserves the right to remove content and terminate accounts that violate these terms.
-
-6. PRIVACY
-Your use of Throttlist is also governed by our Privacy Policy. We do not sell your personal data to third parties.
-
-7. DISCLAIMER
-Throttlist is provided "as is." We make no warranties regarding uptime, accuracy of part information, or affiliate commission amounts.
-
-8. GOVERNING LAW
-These terms are governed by the laws of the State of California, United States.
-
-9. CHANGES TO TERMS
-We may update these terms at any time. Continued use of Throttlist after updates constitutes acceptance.
-
-Contact: legal@throttlist.com`
+const TC_TEXT = `THROTTLIST TERMS & CONDITIONS\n\n${UPDATED}\n\n` +
+  TERMS_SECTIONS.map(t => `${t.heading.toUpperCase()}\n${t.body}`).join('\n\n')
 
 function Field({
   value,
@@ -181,6 +152,7 @@ export default function SignupScreen() {
 
   // Terms
   const [accepted, setAccepted] = useState(false)
+  const [isAdult, setIsAdult] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -236,7 +208,7 @@ export default function SignupScreen() {
 
   async function handleNext() {
     if (step === 'account') { setStep('terms'); return }
-    if (step === 'terms' && accepted) {
+    if (step === 'terms' && accepted && isAdult) {
       setSubmitting(true)
       setError(null)
       try {
@@ -344,11 +316,17 @@ export default function SignupScreen() {
             </View>
             <Text style={styles.checkLabel}>I have read and agree to the Terms & Conditions</Text>
           </Pressable>
+          <Pressable style={styles.checkRow} onPress={() => setIsAdult(v => !v)}>
+            <View style={[styles.checkbox, isAdult && styles.checkboxChecked]}>
+              {isAdult && <CheckCircle size={14} color="#fff" />}
+            </View>
+            <Text style={styles.checkLabel}>I am 18 years of age or older</Text>
+          </Pressable>
           {error && <Text style={styles.errorText}>{error}</Text>}
           <Pressable
-            style={[styles.primaryBtn, (!accepted || submitting) && styles.primaryBtnDim]}
+            style={[styles.primaryBtn, (!accepted || !isAdult || submitting) && styles.primaryBtnDim]}
             onPress={handleNext}
-            disabled={!accepted || submitting}
+            disabled={!accepted || !isAdult || submitting}
           >
             {submitting
               ? <ActivityIndicator color="#fff" />

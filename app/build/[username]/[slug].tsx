@@ -322,13 +322,9 @@ export default function BuildProfileScreen() {
           {tags.length > 0 && (
             <View style={styles.tagsRow}>
               {tags.map(tag => (
-                <Pressable
-                  key={tag}
-                  style={styles.tagPill}
-                  onPress={() => router.push(`/tag/${tag}`)}
-                >
+                <View key={tag} style={styles.tagPill}>
                   <Text style={styles.tagText}>#{tag}</Text>
-                </Pressable>
+                </View>
               ))}
             </View>
           )}
