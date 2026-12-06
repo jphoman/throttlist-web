@@ -20,7 +20,6 @@ export const colors = {
 
 export const MOCK_USER_ID = 'user_cappuccino'
 
-export const AFFILIATE_TAG = 'tag=throttlist-20&ascsubtag=beta'
 
 export function formatFollowers(n: number): string {
   if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`
@@ -39,11 +38,6 @@ export function timeAgo(dateStr: string): string {
   return `${Math.floor(diff / 604800)}w`
 }
 
-export function buildAffiliateUrl(url: string): string {
-  if (!url) return url
-  const separator = url.includes('?') ? '&' : '?'
-  return `${url}${separator}${AFFILIATE_TAG}`
-}
 
 export function getInitials(name?: string | null): string {
   if (!name) return '?'

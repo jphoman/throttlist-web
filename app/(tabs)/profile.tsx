@@ -158,7 +158,7 @@ export default function ProfileScreen() {
         {!isPro && (
           <Pressable
             style={styles.proBanner}
-            onPress={() => router.push('/pro')}
+            onPress={() => router.push('/pro-waitlist')}
           >
             <Star size={14} color={colors.accent} fill={colors.accent} />
             <Text style={styles.proBannerText}>

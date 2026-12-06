@@ -14,7 +14,8 @@ import {
   KeyboardAvoidingView,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import * as WebBrowser from 'expo-web-browser'
+import { openAffiliateLink } from '@/lib/affiliateUtils'
+import { AffiliateDisclosure } from '@/components/AffiliateDisclosure'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -412,6 +413,7 @@ export default function BuildProfileScreen() {
               <Text style={styles.emptyText}>No products tagged yet</Text>
             ) : (
               <>
+                <AffiliateDisclosure />
                 {Object.entries(productsByCategory).map(([category, products]) => (
                   <View key={category} style={styles.section}>
                     <View style={styles.sectionHeader}>
@@ -419,7 +421,7 @@ export default function BuildProfileScreen() {
                       <Text style={styles.sectionTitle}>{category}</Text>
                     </View>
                     {products.map(product => (
-                      <LinkedProductRow key={product.id} product={product} />
+                      <LinkedProductRow key={product.id} product={product} buildId={data?.build.id} />
                     ))}
                   </View>
                 ))}
@@ -693,12 +695,13 @@ export default function BuildProfileScreen() {
   )
 }
 
-function LinkedProductRow({ product }: { product: LinkedProduct }) {
-  const hasLink = !!product.trackingUrl
+function LinkedProductRow({ product, buildId }: { product: LinkedProduct; buildId?: string }) {
+  const url = product.rawUrl || product.trackingUrl
+  const hasLink = !!url
   return (
     <Pressable
       style={partStyles.row}
-      onPress={() => hasLink ? WebBrowser.openBrowserAsync(product.trackingUrl) : undefined}
+      onPress={() => hasLink ? openAffiliateLink({ url, buildId }) : undefined}
       disabled={!hasLink}
     >
       <View style={partStyles.left}>
@@ -754,7 +757,7 @@ function PartRow({ part }: { part: Part }) {
         </View>
       </View>
       {isLinkable && part.sourceUrl ? (
-        <Pressable onPress={() => part.sourceUrl && WebBrowser.openBrowserAsync(part.sourceUrl)}>
+        <Pressable onPress={() => part.sourceUrl && openAffiliateLink({ url: part.sourceUrl, buildId: part.buildId })}>
           <ExternalLink size={14} color={colors.accent} />
         </Pressable>
       ) : null}

@@ -131,7 +131,7 @@ CREATE OR REPLACE FUNCTION public.handle_comment_like_delete()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp AS $$
 BEGIN
-  UPDATE public.comments SET like_count = GREATEST(0, like_count - 1) WHERE id = NEW.comment_id;
+  UPDATE public.comments SET like_count = GREATEST(0, like_count - 1) WHERE id = OLD.comment_id;  -- was NEW (null on DELETE)
   RETURN OLD;
 END;
 $$;

@@ -10,7 +10,7 @@ import TabBar from '@/components/TabBar'
 
 const queryClient = new QueryClient()
 
-const HIDE_TAB_BAR = new Set(['onboarding', 'signup', 'login', 'compose', 'settings', 'pro', 'pro-signup', 'forgot-password', 'reset-password', 'add-build'])
+const HIDE_TAB_BAR = new Set(['onboarding', 'signup', 'login', 'compose', 'settings', 'pro-waitlist', 'forgot-password', 'reset-password', 'add-build'])
 const PUBLIC_ROUTES = new Set(['onboarding', 'signup', 'login', 'privacy', 'forgot-password', 'reset-password'])
 
 function RootLayoutInner() {
@@ -38,8 +38,7 @@ function RootLayoutInner() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="following" />
-        <Stack.Screen name="pro" />
-        <Stack.Screen name="pro-signup" />
+        <Stack.Screen name="pro-waitlist" />
         <Stack.Screen name="build/[username]/[slug]" />
         <Stack.Screen name="user/[username]" />
         <Stack.Screen name="post/[postId]" />

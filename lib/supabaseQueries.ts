@@ -561,21 +561,6 @@ export async function fetchDiscoverUsers(limit = 20, excludeUserId?: string): Pr
   return (data as any[]).map(row => mapProfile(row))
 }
 
-/** Fire-and-forget: record a product tag click for discover ranking. */
-export async function trackTagClick(
-  postId:     string,
-  buildId:    string | null,
-  userId:     string | null,
-  productUrl: string,
-): Promise<void> {
-  await supabase.from('tag_click_events').insert({
-    post_id:     postId,
-    build_id:    buildId   || null,
-    user_id:     userId    || null,
-    product_url: productUrl,
-  })
-}
-
 // ─── Comment queries ──────────────────────────────────────────────────────────
 
 function mapCommentRow(row: any, targetType: 'post' | 'build' = 'post'): Comment {

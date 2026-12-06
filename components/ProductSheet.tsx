@@ -34,15 +34,10 @@ import * as WebBrowser from 'expo-web-browser'
 import { X, ExternalLink, Tag, Search } from '@/components/Icons'
 import { colors } from '@/constants/throttlist'
 import type { LinkedProduct } from '@/types'
-import { AMAZON_TAG, generateTrackingId, appendAffiliateTag, extractDomain, isAmazonUrl } from '@/lib/affiliateUtils'
+import { AMAZON_TAG, generateTrackingId, cleanProductUrl, extractDomain, isAmazonUrl } from '@/lib/affiliateUtils'
 import { saveProductTag } from '@/lib/supabaseQueries'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-
-/** @deprecated Use affiliateUtils.buildTrackingUrl instead — kept for any callers. */
-export function buildTrackingUrl(rawUrl: string, userId: string): string {
-  return appendAffiliateTag(rawUrl, generateTrackingId(userId))
-}
 
 export type SheetMode = 'amazon' | 'google' | 'link' | 'manual'
 
@@ -168,9 +163,10 @@ export default function ProductSheet({
           const fetched = cleanTitle(data.data.title)
           if (fetched && !userEditedTitleRef.current) setTitle(fetched)
         }
-        // Grab the OG image — microlink returns it under data.image.url
+        // OG image for non-Amazon links only: Amazon's license allows product
+        // images only when served via PA-API / Creators API.
         const img = data.data?.image?.url ?? data.data?.logo?.url ?? null
-        if (img) setProductImage(img)
+        if (img && !isAmazonUrl(url)) setProductImage(img)
       }
     } catch { /* silently fail */ } finally {
       setFetchingTitle(false)
@@ -226,9 +222,11 @@ export default function ProductSheet({
     // Link/manual tabs both allow an empty URL — treat any empty-URL submission as 'manual'
     const isUrlless = mode === 'manual' || ((mode === 'link') && !pastedUrl.trim())
 
+    // Stored URLs are clean; the creator's tag is applied at tap time by
+    // openAffiliateLink → record_affiliate_click.
     const trackingId = generateTrackingId(userId, buildId)
-    const raw = isUrlless ? '' : pastedUrl.trim()
-    const affiliateUrl = isUrlless ? '' : appendAffiliateTag(raw, trackingId)
+    const raw = isUrlless ? '' : cleanProductUrl(pastedUrl.trim())
+    const affiliateUrl = raw
     const domain = isUrlless ? undefined : (urlInfo?.domain || extractDomain(raw) || undefined)
     const source: LinkedProduct['source'] = isUrlless ? 'manual' : (urlInfo?.source ?? 'web')
 
@@ -317,7 +315,7 @@ export default function ProductSheet({
           {!isPro && (mode === 'amazon' || mode === 'google') && (
             <Pressable
               style={sh.proBanner}
-              onPress={() => { handleClose(); router.push('/pro-signup') }}
+              onPress={() => { handleClose(); router.push('/pro-waitlist') }}
             >
               <Text style={sh.proBannerText}>
                 Pro users earn commission on every product tag —{' '}

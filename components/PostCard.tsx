@@ -11,14 +11,15 @@ import {
   Share,
   Platform,
 } from 'react-native'
-import * as WebBrowser from 'expo-web-browser'
 import Svg, { Path as SvgPath } from 'react-native-svg'
 import { Heart, MessageCircle, Share2, ExternalLink, X, ProBadge } from '@/components/Icons'
 import { colors, timeAgo, formatFollowers } from '@/constants/throttlist'
 import { router } from 'expo-router'
 import InitialsAvatar from '@/components/InitialsAvatar'
 import CommentSheet from '@/components/CommentSheet'
-import { toggleLike, trackTagClick } from '@/lib/supabaseQueries'
+import { toggleLike } from '@/lib/supabaseQueries'
+import { openAffiliateLink } from '@/lib/affiliateUtils'
+import { AffiliateDisclosure } from '@/components/AffiliateDisclosure'
 import { useAuth } from '@/lib/auth'
 import type { Post, Part, LinkedProduct } from '@/types'
 
@@ -222,21 +223,14 @@ export default function PostCard({
                       <X size={16} color={colors.textSecondary} />
                     </Pressable>
                   </View>
+                  <AffiliateDisclosure />
                   {linkedProducts.map(product => (
                     <Pressable
                       key={product.id}
                       style={styles.tagRow}
                       onPress={() => {
-                        if (product.trackingUrl) {
-                          // Record click for discover ranking before opening
-                          trackTagClick(
-                            post.id,
-                            post.buildId || null,
-                            authUser?.id ?? null,
-                            product.trackingUrl,
-                          )
-                          WebBrowser.openBrowserAsync(product.trackingUrl)
-                        }
+                        const url = product.rawUrl || product.trackingUrl
+                        if (url) openAffiliateLink({ url, postId: post.id, buildId: post.buildId || null })
                         setTagsOpen(false)
                       }}
                     >

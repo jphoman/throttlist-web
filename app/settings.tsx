@@ -594,29 +594,10 @@ export default function SettingsScreen() {
             <ChevronRight size={16} color={colors.textTertiary} />
           </Pressable>
           <View style={styles.separator} />
-          {isPro ? (
-            <>
-              <Pressable style={styles.row} onPress={() => router.push('/membership')}>
-                <Text style={styles.rowText}>Pro Membership</Text>
-                <View style={styles.rowRight}>
-                  <ProBadge />
-                  <ChevronRight size={16} color={colors.textTertiary} />
-                </View>
-              </Pressable>
-              <View style={styles.separator} />
-              <Pressable style={styles.row} onPress={() => router.push('/analytics')}>
-                <Text style={styles.rowText}>Pro Member Analytics</Text>
-                <ChevronRight size={16} color={colors.textTertiary} />
-              </Pressable>
-            </>
-          ) : (
-            <>
-              <Pressable style={styles.row} onPress={() => router.push('/pro')}>
-                <Text style={styles.rowText}>Upgrade to Pro</Text>
-                <ProBadge />
-              </Pressable>
-            </>
-          )}
+          <Pressable style={styles.row} onPress={() => router.push('/pro-waitlist')}>
+            <Text style={styles.rowText}>Creator Pro (coming soon)</Text>
+            <ProBadge />
+          </Pressable>
           <View style={styles.separator} />
           <Pressable style={styles.row} onPress={openReorderProfile}>
             <Text style={styles.rowText}>Reorder Profile</Text>
@@ -629,27 +610,6 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
 
-        {isPro && (
-          <>
-            <Text style={styles.sectionLabel}>Store</Text>
-            <View style={styles.group}>
-              <View style={styles.row}>
-                <Text style={styles.rowText}>Show Store</Text>
-                <Switch
-                  value={storeOn}
-                  onValueChange={toggleStore}
-                  trackColor={{ false: colors.surface3, true: colors.accent }}
-                  thumbColor="#fff"
-                />
-              </View>
-              <View style={styles.separator} />
-              <Pressable style={styles.row} onPress={() => router.push('/store-items')}>
-                <Text style={styles.rowText}>Store Items</Text>
-                <ChevronRight size={16} color={colors.textTertiary} />
-              </Pressable>
-            </View>
-          </>
-        )}
 
         <Text style={styles.sectionLabel}>Security</Text>
         <View style={styles.group}>

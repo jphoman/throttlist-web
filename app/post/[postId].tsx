@@ -10,7 +10,8 @@ import {
   Platform,
   RefreshControl,
 } from 'react-native'
-import * as WebBrowser from 'expo-web-browser'
+import { openAffiliateLink } from '@/lib/affiliateUtils'
+import { AffiliateDisclosure } from '@/components/AffiliateDisclosure'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Svg, { Path as SvgPath } from 'react-native-svg'
@@ -300,11 +301,12 @@ export default function PostDetailScreen() {
         {/* Tagged products */}
         {linkedProducts.length > 0 && (
           <View style={styles.partsSection}>
+            <AffiliateDisclosure />
             {linkedProducts.map(product => (
               <Pressable
                 key={product.id}
                 style={styles.partRow}
-                onPress={() => product.trackingUrl ? WebBrowser.openBrowserAsync(product.trackingUrl) : undefined}
+                onPress={() => (product.rawUrl || product.trackingUrl) ? openAffiliateLink({ url: product.rawUrl || product.trackingUrl, postId }) : undefined}
                 disabled={!product.trackingUrl}
               >
                 <View style={[
@@ -352,12 +354,13 @@ export default function PostDetailScreen() {
                   <XIcon size={16} color={colors.textSecondary} />
                 </Pressable>
               </View>
+              <AffiliateDisclosure />
               {linkedProducts.map(product => (
                 <Pressable
                   key={product.id}
                   style={styles.tagsSheetRow}
                   onPress={() => {
-                    if (product.trackingUrl) WebBrowser.openBrowserAsync(product.trackingUrl)
+                    if (product.rawUrl || product.trackingUrl) openAffiliateLink({ url: product.rawUrl || product.trackingUrl, postId })
                     setTagsSheetOpen(false)
                   }}
                 >

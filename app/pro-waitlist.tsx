@@ -40,7 +40,7 @@ export default function ProWaitlistScreen() {
 
         <Text style={styles.title}>Pro is coming soon</Text>
         <Text style={styles.subtitle}>
-          Earn 70% of affiliate commissions on every part link you share.
+          Earn a share of the affiliate commissions your tagged parts generate.
           Be first to know when Pro launches.
         </Text>
 
@@ -48,7 +48,7 @@ export default function ProWaitlistScreen() {
         <View style={styles.features}>
           <View style={styles.featureRow}>
             <DollarSign size={18} color={colors.accent} />
-            <Text style={styles.featureText}>Keep 70% of every affiliate commission</Text>
+            <Text style={styles.featureText}>A share of the commissions your links earn</Text>
           </View>
           <View style={styles.featureRow}>
             <TrendingUp size={18} color={colors.accent} />
@@ -60,16 +60,6 @@ export default function ProWaitlistScreen() {
           </View>
         </View>
 
-        {/* Callout */}
-        <View style={styles.callout}>
-          <Text style={styles.calloutText}>
-            You generated an estimated{' '}
-            <Text style={styles.calloutAmount}>$62</Text>
-            {' '}in commission this month.{'\n'}
-            Upgrade to Pro to keep 70% — that's{' '}
-            <Text style={styles.calloutAmount}>$43.40</Text> back in your pocket.
-          </Text>
-        </View>
 
         {joined ? (
           <View style={styles.successBox}>
