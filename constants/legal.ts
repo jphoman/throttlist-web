@@ -1,9 +1,13 @@
 // Single source for Terms, Privacy and Cookies text (Settings → Legal and signup).
 
 export const UPDATED = 'Last updated: December 6, 2026'
-export const COMPANY = '[Throttlist, Inc.]'
+export const COMPANY = 'Cappuccino Moto LLC'
 
 export const TERMS_SECTIONS = [
+  {
+    heading: 'About These Terms',
+    body: `Throttlist is operated by ${COMPANY} ("we", "us"). These Terms are an agreement between you and ${COMPANY}.`,
+  },
   {
     heading: '1. Who Can Use Throttlist',
     body: `You must be at least 18 years old to create an account. By signing up, you confirm you meet this requirement and that the information you provide is accurate and up to date.`,
