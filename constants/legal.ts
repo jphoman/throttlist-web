@@ -46,7 +46,7 @@ export const TERMS_SECTIONS = [
   },
   {
     heading: '8. Governing Law',
-    body: `These terms are governed by the laws of the State of California, United States. Disputes will be resolved in the state or federal courts located in San Francisco County, California.`,
+    body: `These terms are governed by the laws of the State of Ohio, United States, without regard to its conflict-of-law rules. Disputes will be resolved in the state or federal courts located in Ohio.`,
   },
   {
     heading: 'Questions?',
