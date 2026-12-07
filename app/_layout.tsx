@@ -39,6 +39,8 @@ function RootLayoutInner() {
         <Stack.Screen name="settings" />
         <Stack.Screen name="following" />
         <Stack.Screen name="pro-waitlist" />
+        <Stack.Screen name="pro" />
+        <Stack.Screen name="pro-signup" />
         <Stack.Screen name="build/[username]/[slug]" />
         <Stack.Screen name="user/[username]" />
         <Stack.Screen name="post/[postId]" />
