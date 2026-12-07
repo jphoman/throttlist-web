@@ -11,7 +11,7 @@ import TabBar from '@/components/TabBar'
 const queryClient = new QueryClient()
 
 const HIDE_TAB_BAR = new Set(['onboarding', 'signup', 'login', 'compose', 'settings', 'pro-waitlist', 'forgot-password', 'reset-password', 'add-build'])
-const PUBLIC_ROUTES = new Set(['onboarding', 'signup', 'login', 'privacy', 'forgot-password', 'reset-password'])
+const PUBLIC_ROUTES = new Set(['onboarding', 'signup', 'login', 'privacy', 'forgot-password', 'reset-password', 'pro', 'pro-signup', 'pro-waitlist'])
 
 function RootLayoutInner() {
   useFrameworkReady()

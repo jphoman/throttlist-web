@@ -4,21 +4,37 @@ import { router } from 'expo-router'
 import { ArrowLeft, Star, DollarSign, TrendingUp, CheckCircle } from '@/components/Icons'
 import { colors } from '@/constants/throttlist'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useAuth } from '@/lib/auth'
+import { supabase } from '@/lib/supabase'
 
 export default function ProWaitlistScreen() {
   const insets = useSafeAreaInsets()
-  const [email, setEmail] = useState('marco@example.com')
+  const { user } = useAuth()
+  const [email, setEmail] = useState(user?.email ?? '')
   const [joined, setJoined] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   async function handleJoin() {
-    if (!email.trim() || loading) return
+    if (!user) { router.push('/signup'); return }
+    if (!/^\S+@\S+\.\S+$/.test(email.trim()) || loading) {
+      setError('Enter a valid email address.')
+      return
+    }
     setLoading(true)
+    setError(null)
     try {
-      // no-op: waitlist submission not yet implemented
+      const { error: err } = await (supabase.from('support_requests') as any).insert({
+        user_id: user.id,
+        name: user.email ?? 'Throttlist user',
+        email: email.trim(),
+        subject: 'Pro waitlist',
+        message: 'Join the Pro waitlist',
+      })
+      if (err) throw err
       setJoined(true)
-    } catch (e) {
-      setJoined(true)
+    } catch {
+      setError("Couldn't join right now. Check your connection and try again.")
     } finally {
       setLoading(false)
     }
@@ -71,6 +87,8 @@ export default function ProWaitlistScreen() {
           </View>
         ) : (
           <View style={styles.form}>
+            {user ? (
+            <>
             <Text style={styles.formLabel}>Email address</Text>
             <TextInput
               value={email}
@@ -81,12 +99,17 @@ export default function ProWaitlistScreen() {
               keyboardType="email-address"
               autoCapitalize="none"
             />
+            {error && <Text style={styles.errorText}>{error}</Text>}
+            </>
+            ) : (
+              <Text style={styles.formLabel}>Create a free Throttlist account to join the waitlist.</Text>
+            )}
             <Pressable
               style={[styles.joinBtn, loading && styles.joinBtnDisabled]}
               onPress={handleJoin}
             >
               <Text style={styles.joinBtnText}>
-                {loading ? 'Joining...' : 'Join the waitlist'}
+                {loading ? 'Joining...' : user ? 'Join the waitlist' : 'Create an account to join'}
               </Text>
             </Pressable>
           </View>
@@ -97,6 +120,7 @@ export default function ProWaitlistScreen() {
 }
 
 const styles = StyleSheet.create({
+  errorText: { color: colors.accent, fontSize: 13, marginTop: 6 },
   container: { flex: 1, backgroundColor: colors.bg },
   header: {
     paddingHorizontal: 16,
