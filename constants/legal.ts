@@ -2,11 +2,12 @@
 
 export const UPDATED = 'Last updated: December 6, 2026'
 export const COMPANY = 'Cappuccino Moto LLC'
+export const MAILING_ADDRESS = '2639 Erie Ave (PO Box 8114), Cincinnati, OH 45208-9998'
 
 export const TERMS_SECTIONS = [
   {
     heading: 'About These Terms',
-    body: `Throttlist is operated by ${COMPANY} ("we", "us"). These Terms are an agreement between you and ${COMPANY}.`,
+    body: `Throttlist is operated by ${COMPANY} ("we", "us"), ${MAILING_ADDRESS}. These Terms are an agreement between you and ${COMPANY}.`,
   },
   {
     heading: '1. Who Can Use Throttlist',
@@ -50,7 +51,7 @@ export const TERMS_SECTIONS = [
   },
   {
     heading: 'Questions?',
-    body: `Email us at legal@throttlist.com`,
+    body: `Email us at legal@throttlist.com, or write to ${COMPANY}, ${MAILING_ADDRESS}.`,
   },
 ]
 
@@ -85,7 +86,7 @@ export const PRIVACY_SECTIONS = [
   },
   {
     heading: 'Contact',
-    body: `For privacy questions or data requests, email us at privacy@throttlist.com`,
+    body: `For privacy questions or data requests, email us at privacy@throttlist.com, or write to ${COMPANY}, ${MAILING_ADDRESS}.`,
   },
 ]
 

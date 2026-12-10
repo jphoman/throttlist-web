@@ -1,5 +1,5 @@
 {
   "buildCommand": "npx expo export --platform web && node scripts/post-build.js",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/(.*)", "destination": "/app.html" }]
 }
