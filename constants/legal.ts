@@ -2,7 +2,7 @@
 
 export const UPDATED = 'Last updated: December 6, 2026'
 export const COMPANY = 'Cappuccino Moto LLC'
-export const MAILING_ADDRESS = '2639 Erie Ave (PO Box 8114), Cincinnati, OH 45208-9998'
+export const MAILING_ADDRESS = '2639 Erie Ave #8114, Cincinnati, OH 45208'
 
 export const TERMS_SECTIONS = [
   {
