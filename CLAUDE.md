@@ -12,8 +12,7 @@ This directory (`~/Desktop/throttlist-web`) is the **only active production proj
 
 ## Before every change
 
-Confirm the working directory is `~/Desktop/throttlist-web`.
-Never operate in `~/Desktop/throttlist-community-platform` — that repo is inactive and must not be touched.
+Confirm the working directory is `~/Desktop/Projects/Throttlist/throttlist-web`.
 
 ## Targets
 
